@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Sound It Out! 🔤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+<style>
+  /* =========================================================
+     SOUND IT OUT! — a phonics CVC-word decoding game
+     Single self-contained file. No build step, no frameworks.
+     ========================================================= */
+
+  :root {
+    --bg1: #fef3c7;   /* warm cream */
+    --bg2: #fde68a;   /* sunny gold */
+    --bg3: #a7f3d0;   /* mint        */
+    --ink: #2d2a4a;   /* deep ink text */
+    --tile: #ffffff;
+    --tile-glow: #fbbf24;
+    --purple: #8b5cf6;
+    --pink: #ec4899;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --orange: #fb923c;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: "Nunito", "Comic Sans MS", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 45%, var(--bg3) 100%);
+    background-attachment: fixed;
+    -webkit-user-select: none;
+    user-select: none;
+    text-align: center;
+  }
+
+  /* ---- Back-to-hub button: self-contained replica of the hub pill ---- */
+  .bh-home-btn {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 9999;
+    background: #8b5cf6;
+    color: #fff;
+    text-decoration: none;
+    border: none;
+    border-radius: 999px;
+    padding: 14px clamp(16px, 3.5vw, 26px);
+    font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", system-ui, sans-serif;
+    font-size: clamp(18px, 4vw, 24px);
+    font-weight: bold;
+    line-height: 1;
+    box-shadow: 0 6px 0 rgba(0,0,0,.18);
+    min-height: 58px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .bh-home-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+
+  /* ---- Progress (gems collected) top-right ---- */
+  #progress {
+    position: fixed;
+    top: 18px;
+    right: 16px;
+    z-index: 9999;
+    font-size: clamp(22px, 5vw, 30px);
+    font-weight: 900;
+    background: rgba(255,255,255,.7);
+    border-radius: 999px;
+    padding: 8px 16px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.10);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 50px;
+  }
+
+  /* ---- Main stage ---- */
+  #stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 90px 16px 24px;
+    gap: clamp(12px, 2.5vh, 26px);
+  }
+
+  .picture {
+    font-size: clamp(80px, 22vw, 150px);
+    line-height: 1;
+    filter: drop-shadow(0 8px 10px rgba(0,0,0,.18));
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%,100% { transform: translateY(0) rotate(-2deg); }
+    50%     { transform: translateY(-12px) rotate(2deg); }
+  }
+
+  /* ---- Letter tiles row ---- */
+  .tiles {
+    display: flex;
+    gap: clamp(10px, 3vw, 24px);
+    justify-content: center;
+    flex-wrap: nowrap;
+  }
+  .tile {
+    width: clamp(76px, 24vw, 150px);
+    height: clamp(90px, 28vw, 170px);
+    background: var(--tile);
+    border-radius: 24px;
+    border: none;
+    box-shadow: 0 8px 0 rgba(0,0,0,.16);
+    font-family: inherit;
+    font-weight: 900;
+    font-size: clamp(50px, 16vw, 110px);
+    color: var(--ink);
+    text-transform: lowercase;
+    cursor: pointer;
+    transition: transform .12s, box-shadow .12s, background .12s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tile:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(0,0,0,.16); }
+  .tile.lit {
+    background: var(--tile-glow);
+    transform: translateY(-8px) scale(1.06);
+    box-shadow: 0 16px 24px rgba(251,191,36,.55), 0 8px 0 rgba(0,0,0,.16);
+  }
+
+  /* ---- Big "Sound it out!" button ---- */
+  .big-btn {
+    border: none;
+    border-radius: 999px;
+    font-family: inherit;
+    font-weight: 900;
+    color: #fff;
+    cursor: pointer;
+    padding: clamp(16px, 2.6vh, 24px) clamp(28px, 7vw, 56px);
+    font-size: clamp(22px, 5.2vw, 36px);
+    box-shadow: 0 8px 0 rgba(0,0,0,.18);
+    transition: transform .12s, box-shadow .12s, filter .12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    line-height: 1;
+  }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+  .big-btn[disabled] { filter: grayscale(.5) opacity(.6); pointer-events: none; }
+  .btn-sound  { background: linear-gradient(180deg, var(--orange), #f97316); }
+  .btn-replay { background: linear-gradient(180deg, var(--purple), #7c3aed); }
+
+  /* ---- Prompt text ---- */
+  .prompt {
+    font-size: clamp(22px, 5.5vw, 38px);
+    font-weight: 800;
+    margin: 0;
+    min-height: 1.2em;
+    text-shadow: 0 2px 0 rgba(255,255,255,.6);
+  }
+  .prompt.small { font-size: clamp(18px, 4.4vw, 28px); }
+
+  /* ---- Picture-choice row ---- */
+  .choices {
+    display: flex;
+    gap: clamp(12px, 4vw, 30px);
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .choice {
+    width: clamp(96px, 27vw, 160px);
+    height: clamp(96px, 27vw, 160px);
+    background: #fff;
+    border: none;
+    border-radius: 28px;
+    box-shadow: 0 8px 0 rgba(0,0,0,.14);
+    font-size: clamp(52px, 16vw, 92px);
+    line-height: 1;
+    cursor: pointer;
+    transition: transform .12s, box-shadow .12s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .choice:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(0,0,0,.14); }
+  .choice.wrong { animation: shake .45s; }
+  .choice.right { animation: pop .5s; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-12px)}
+    40%{transform:translateX(12px)} 60%{transform:translateX(-8px)} 80%{transform:translateX(8px)}
+  }
+  @keyframes pop {
+    0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)}
+  }
+
+  .hidden { display: none !important; }
+
+  /* ---- Start / Done screens ---- */
+  .center-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(18px, 4vh, 34px);
+    padding: 24px;
+  }
+  .title {
+    font-size: clamp(40px, 12vw, 88px);
+    font-weight: 900;
+    margin: 0;
+    line-height: 1.05;
+    color: var(--purple);
+    text-shadow: 0 4px 0 rgba(255,255,255,.7);
+  }
+  .subtitle {
+    font-size: clamp(20px, 5vw, 32px);
+    font-weight: 800;
+    margin: 0;
+    max-width: 18ch;
+  }
+  .emoji-spin { font-size: clamp(70px, 20vw, 130px); animation: bob 2.6s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<a href="https://annie.brieflyhome.com" class="bh-home-btn">🏠 Home</a>
+<div id="progress" class="hidden">💎 <span id="gemCount">0</span></div>
+
+<!-- ================= START SCREEN ================= -->
+<div id="startScreen" class="center-screen">
+  <div class="emoji-spin">🔤</div>
+  <h1 class="title">Sound It Out!</h1>
+  <p class="subtitle">Tap the letters, hear the sounds, and read the word! 🎉</p>
+  <button class="big-btn btn-sound" id="startBtn">▶️ Let's Play!</button>
+</div>
+
+<!-- ================= GAME STAGE ================= -->
+<div id="stage" class="hidden">
+  <div class="picture" id="picture">🐱</div>
+  <div class="tiles" id="tiles"></div>
+  <p class="prompt" id="prompt">Tap each letter to hear its sound!</p>
+  <button class="big-btn btn-sound" id="soundBtn">🔊 Sound it out!</button>
+  <div class="choices hidden" id="choices"></div>
+</div>
+
+<!-- ================= DONE SCREEN ================= -->
+<div id="doneScreen" class="center-screen hidden">
+  <div class="emoji-spin">🏆</div>
+  <h1 class="title">All done!</h1>
+  <p class="subtitle">You read <span id="finalCount">0</span> words! Amazing job! 💎</p>
+  <button class="big-btn btn-replay" id="replayBtn">🔁 Play Again</button>
+</div>
+
+<!-- Shared celebration library (full GIF mix) -->
+<script src="https://reindeerworks.github.io/hayden-shared-assets/celebrate.js"></script>
+
+<script>
+/* =====================================================================
+   AUDIO TUNING — the important part.
+   ---------------------------------------------------------------------
+   LETTER_SOUNDS maps each letter to the *phonic sound* (not its name).
+   These strings are fed to the Web Speech API. They are deliberately
+   spelled the way they should sound. To tune by ear, edit the value;
+   to later swap in recorded clips, replace speakSound() with audio
+   playback keyed on the same letters.
+
+   Stop consonants (b,c,d,g,p,t) unavoidably carry a faint "uh" from a
+   speech synth — that's normal for beginner phonics. See the report.
+   ===================================================================== */
+  const LETTER_SOUNDS = {
+    // consonants
+    b: "buh",
+    c: "kuh",
+    d: "duh",
+    f: "ffff",
+    g: "guh",
+    h: "huh",
+    n: "nnn",
+    p: "puh",
+    s: "sss",
+    t: "tuh",
+    x: "ks",
+    // short vowels
+    a: "aaa",   // as in apple
+    e: "eh",    // as in egg
+    i: "ih",    // as in igloo
+    o: "ah",    // as in octopus
+    u: "uh"     // as in up
+  };
+
+  // Per-sound rate override (some sounds read better slower/faster).
+  const SOUND_RATE = {
+    f: 0.7, s: 0.7, n: 0.7,   // stretchable fricatives/nasals — drag them out
+    x: 0.8
+  };
+
+  // Voice tuning for the friendly kid-ish voice.
+  const VOICE = {
+    letterRate: 0.6,   // slow for isolated sounds
+    letterPitch: 1.3,  // slightly higher = friendlier
+    wordRate: 0.7,     // blended whole word
+    wordPitch: 1.2
+  };
+
+/* =====================================================================
+   WORD POOL — each word is 3 letters + an emoji "picture".
+   ===================================================================== */
+  const WORDS = [
+    { word: "cat", emoji: "🐱" },
+    { word: "dog", emoji: "🐶" },
+    { word: "pig", emoji: "🐷" },
+    { word: "sun", emoji: "☀️" },
+    { word: "bus", emoji: "🚌" },
+    { word: "cup", emoji: "☕" },
+    { word: "hat", emoji: "🎩" },
+    { word: "bed", emoji: "🛏️" },
+    { word: "fox", emoji: "🦊" },
+    { word: "box", emoji: "📦" },
+    { word: "pen", emoji: "🖊️" },
+    { word: "bug", emoji: "🐛" }
+  ];
+
+/* =====================================================================
+   SPEECH ENGINE
+   ===================================================================== */
+  const synth = window.speechSynthesis;
+  let chosenVoice = null;
+
+  function pickVoice() {
+    const voices = synth ? synth.getVoices() : [];
+    if (!voices.length) return;
+    // Prefer a clear English voice; favour known friendly ones if present.
+    const prefer = ["Google US English", "Samantha", "Microsoft Zira", "Microsoft Aria"];
+    for (const name of prefer) {
+      const v = voices.find(v => v.name === name);
+      if (v) { chosenVoice = v; return; }
+    }
+    chosenVoice = voices.find(v => /en[-_]US/i.test(v.lang)) ||
+                  voices.find(v => /^en/i.test(v.lang)) ||
+                  voices[0];
+  }
+  if (synth) {
+    pickVoice();
+    synth.onvoiceschanged = pickVoice;
+  }
+
+  function speak(text, rate, pitch) {
+    if (!synth) return Promise.resolve();
+    return new Promise(resolve => {
+      const u = new SpeechSynthesisUtterance(text);
+      if (chosenVoice) u.voice = chosenVoice;
+      u.rate = rate;
+      u.pitch = pitch;
+      u.volume = 1;
+      u.onend = resolve;
+      u.onerror = resolve;
+      synth.speak(u);
+    });
+  }
+
+  // The old TTS per-letter sound — now the FALLBACK if a clip won't play.
+  function speakSynthSound(letter) {
+    const sound = LETTER_SOUNDS[letter] || letter;
+    const rate = SOUND_RATE[letter] || VOICE.letterRate;
+    return speak(sound, rate, VOICE.letterPitch);
+  }
+
+/* =====================================================================
+   RECORDED LETTER-SOUND CLIPS (primary per-letter audio)
+   ---------------------------------------------------------------------
+   Real recorded phonic sounds, hosted in the shared-assets repo so every
+   game can reuse them. All 16 are preloaded on start so taps are instant.
+   speakSound() plays the clip; if a clip fails to load or play, it falls
+   back to the TTS sound above so nothing ever goes silent.
+   ===================================================================== */
+  const CLIP_BASE = "https://reindeerworks.github.io/hayden-shared-assets/letter-sounds/";
+  const CLIP_LETTERS = ["a","e","i","o","u","b","c","d","f","g","h","n","p","s","t","x"];
+  const letterClips = {};   // letter -> HTMLAudioElement
+  const clipBroken = {};    // letter -> true if it failed to load/play
+  let currentClip = null;   // clip currently playing (so we can stop it)
+
+  function preloadClips() {
+    CLIP_LETTERS.forEach(L => {
+      const a = new Audio(CLIP_BASE + L + ".mp3");
+      a.preload = "auto";
+      a.addEventListener("error", () => { clipBroken[L] = true; });
+      letterClips[L] = a;
+      try { a.load(); } catch (e) { clipBroken[L] = true; }
+    });
+  }
+
+  function playClip(letter, clip) {
+    return new Promise((resolve, reject) => {
+      // Stop a different clip that's mid-play so sounds never overlap.
+      if (currentClip && currentClip !== clip) {
+        try { currentClip.pause(); } catch (e) {}
+      }
+      currentClip = clip;
+      try { clip.currentTime = 0; } catch (e) {}   // rapid re-tap = instant replay
+      const done = () => { clip.removeEventListener("ended", done); resolve(); };
+      clip.addEventListener("ended", done);
+      const p = clip.play();
+      if (p && p.catch) {
+        p.catch(err => {
+          clip.removeEventListener("ended", done);
+          clipBroken[letter] = true;
+          reject(err);
+        });
+      }
+    });
+  }
+
+  // Primary per-letter audio: play the recorded clip, fall back to TTS.
+  function speakSound(letter) {
+    const clip = letterClips[letter];
+    if (clip && !clipBroken[letter]) {
+      return playClip(letter, clip).catch(() => speakSynthSound(letter));
+    }
+    return speakSynthSound(letter);
+  }
+
+  function speakWord(word) {
+    return speak(word, VOICE.wordRate, VOICE.wordPitch);
+  }
+  // Stop everything currently sounding (TTS and any recorded clip).
+  function cancelSpeech() {
+    if (synth) synth.cancel();
+    if (currentClip) { try { currentClip.pause(); } catch (e) {} }
+  }
+
+  // Kick off the clip downloads immediately so the first tap is instant.
+  preloadClips();
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+  let order = [];        // shuffled indices into WORDS
+  let pos = 0;           // position in order
+  let gems = 0;
+  let current = null;    // current word object
+  let busy = false;      // lock while audio sequence plays
+
+  const el = {
+    start:    document.getElementById("startScreen"),
+    stage:    document.getElementById("stage"),
+    done:     document.getElementById("doneScreen"),
+    picture:  document.getElementById("picture"),
+    tiles:    document.getElementById("tiles"),
+    prompt:   document.getElementById("prompt"),
+    soundBtn: document.getElementById("soundBtn"),
+    choices:  document.getElementById("choices"),
+    progress: document.getElementById("progress"),
+    gemCount: document.getElementById("gemCount"),
+    finalCount: document.getElementById("finalCount")
+  };
+
+  function shuffle(a) {
+    const arr = a.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function startGame() {
+    order = shuffle(WORDS.map((_, i) => i));
+    pos = 0;
+    gems = 0;
+    el.gemCount.textContent = "0";
+    el.start.classList.add("hidden");
+    el.done.classList.add("hidden");
+    el.stage.classList.remove("hidden");
+    el.progress.classList.remove("hidden");
+    // Warm up the speech engine on the user gesture (helps mobile).
+    speak(" ", 1, 1);
+    loadRound();
+  }
+
+  function loadRound() {
+    cancelSpeech();
+    busy = false;
+    current = WORDS[order[pos]];
+
+    el.picture.textContent = current.emoji;
+    el.prompt.textContent = "Tap each letter to hear its sound!";
+    el.prompt.classList.remove("small");
+    el.soundBtn.classList.remove("hidden");
+    el.soundBtn.disabled = false;
+    el.choices.classList.add("hidden");
+    el.choices.innerHTML = "";
+
+    // Build letter tiles.
+    el.tiles.innerHTML = "";
+    current.word.split("").forEach((ch, i) => {
+      const t = document.createElement("button");
+      t.className = "tile";
+      t.textContent = ch;
+      t.dataset.index = i;
+      t.addEventListener("click", () => {
+        if (busy) return;
+        clearLit();
+        t.classList.add("lit");
+        speakSound(ch);
+      });
+      el.tiles.appendChild(t);
+    });
+  }
+
+  function clearLit() {
+    el.tiles.querySelectorAll(".tile").forEach(t => t.classList.remove("lit"));
+  }
+
+  // Play all three sounds in order, sweeping the highlight, then the word.
+  async function soundItOut() {
+    if (busy) return;
+    busy = true;
+    el.soundBtn.disabled = true;
+    cancelSpeech();
+    const tiles = [...el.tiles.querySelectorAll(".tile")];
+
+    for (let i = 0; i < tiles.length; i++) {
+      clearLit();
+      tiles[i].classList.add("lit");
+      await speakSound(current.word[i]);
+      await wait(120);
+    }
+    // Brief pause, then blend the whole word with all tiles lit.
+    clearLit();
+    tiles.forEach(t => t.classList.add("lit"));
+    await wait(180);
+    await speakWord(current.word);
+    await wait(250);
+    clearLit();
+
+    busy = false;
+    showChoices();
+  }
+
+  function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // Show 3 picture choices: the correct one + 2 distractors.
+  function showChoices() {
+    el.soundBtn.classList.add("hidden");
+    el.prompt.textContent = "Which picture is the word?";
+    el.prompt.classList.add("small");
+
+    const others = WORDS.filter(w => w.word !== current.word);
+    const distractors = shuffle(others).slice(0, 2);
+    const opts = shuffle([current, ...distractors]);
+
+    el.choices.innerHTML = "";
+    opts.forEach(opt => {
+      const b = document.createElement("button");
+      b.className = "choice";
+      b.textContent = opt.emoji;
+      b.addEventListener("click", () => handleChoice(b, opt));
+      el.choices.appendChild(b);
+    });
+    el.choices.classList.remove("hidden");
+  }
+
+  function handleChoice(btn, opt) {
+    if (busy) return;
+    if (opt.word === current.word) {
+      busy = true;
+      btn.classList.add("right");
+      gems++;
+      el.gemCount.textContent = String(gems);
+      speakWord(current.word);
+      if (window.HaydenCelebrate) {
+        HaydenCelebrate.show({ message: "You read it!" });
+      }
+      setTimeout(nextRound, 1700);
+    } else {
+      // Gentle: shake, encourage, stay on the same word.
+      btn.classList.add("wrong");
+      setTimeout(() => btn.classList.remove("wrong"), 500);
+      el.prompt.textContent = "Try again! 💪";
+      speak("Try again!", 0.85, 1.2);
+    }
+  }
+
+  function nextRound() {
+    pos++;
+    if (pos >= order.length) {
+      finish();
+    } else {
+      loadRound();
+    }
+  }
+
+  function finish() {
+    cancelSpeech();
+    el.stage.classList.add("hidden");
+    el.finalCount.textContent = String(gems);
+    el.done.classList.remove("hidden");
+    speak("All done! Great reading!", 0.8, 1.2);
+  }
+
+/* ===================== WIRE UP ===================== */
+  document.getElementById("startBtn").addEventListener("click", startGame);
+  document.getElementById("replayBtn").addEventListener("click", startGame);
+  el.soundBtn.addEventListener("click", soundItOut);
+</script>
+</body>
+</html>
